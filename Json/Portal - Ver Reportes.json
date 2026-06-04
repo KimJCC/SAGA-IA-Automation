@@ -1,0 +1,128 @@
+{
+  "name": "Portal - Ver Reportes",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "reporte-notas",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "dd2d817e-b7f6-4a9a-b606-f6fd941787f3",
+      "name": "Webhook",
+      "webhookId": "6298db87-81d4-4ada-acf4-f80bb3054fe9"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT \n    e.id_estudiante,\n    e.nombre_apellido AS estudiante,\n    t.id_tarea,\n    t.nombre_tarea AS actividad,\n    t.punteo AS valor_maximo,\n    COALESCE(n.puntos_obtenidos, 0) AS nota_actividad,\n    (SELECT COALESCE(SUM(sub_n.puntos_obtenidos), 0) \n     FROM notas sub_n \n     WHERE sub_n.estudiante_id = e.id_estudiante) AS zona_total\nFROM estudiantes e\nCROSS JOIN tareas t\nLEFT JOIN notas n ON e.id_estudiante = n.estudiante_id AND t.id_tarea = n.tarea_id\nORDER BY e.nombre_apellido ASC, t.id_tarea ASC;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        208,
+        0
+      ],
+      "id": "e7396fa9-6fd0-4106-b05b-dd7d1e44fdd3",
+      "name": "Execute a SQL query",
+      "credentials": {
+        "postgres": {
+          "id": "HgRJPwjoL6pHtXVE",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const registros = items.map(i => i.json);\n\nif (registros.length === 0) {\n    return [{ json: { html: \"<h2>No hay datos suficientes para generar el reporte</h2>\" } }];\n}\n\n// 1. Identificar las tareas únicas existentes en la base de datos\nconst tareasDetectadas = {};\nregistros.forEach(r => {\n    if (r.id_tarea) {\n        tareasDetectadas[r.id_tarea] = {\n            nombre: r.actividad,\n            maximo: r.valor_maximo\n        };\n    }\n});\nconst listaTareasUnicas = Object.values(tareasDetectadas);\n\n// 2. Agrupar las notas por cada estudiante\nconst estudiantesMap = {};\nregistros.forEach(r => {\n    if (!estudiantesMap[r.id_estudiante]) {\n        estudiantesMap[r.id_estudiante] = {\n            nombre: r.estudiante,\n            notas: {},\n            zona: r.zona_total\n        };\n    }\n    estudiantesMap[r.id_estudiante].notas[r.actividad] = r.nota_actividad;\n});\n\n// 3. Construir encabezados para la vista HTML\nlet encabezadosHTML = '<th>Estudiante</th>';\nlistaTareasUnicas.forEach(t => {\n    encabezadosHTML += `<th style=\"text-align: center;\">${t.nombre}<br><span style=\"font-size:11px; color:#aaa;\">(${t.maximo} pts)</span></th>`;\n});\nencabezadosHTML += '<th style=\"text-align: center;\">Zona Total</th>';\n\n// 4. Construir las filas con las calificaciones (Dejamos el HTML limpio sin enredos)\nlet filasHTML = '';\nObject.values(estudiantesMap).forEach(est => {\n    filasHTML += `<tr>`;\n    filasHTML += `<td style=\"font-weight: bold;\">👤 ${est.nombre}</td>`;\n    \n    listaTareasUnicas.forEach(t => {\n        const nota = est.notas[t.nombre] !== undefined ? est.notas[t.nombre] : 0;\n        // Agregamos la clase \"excel-texto\" para controlarla después\n        filasHTML += `<td class=\"excel-texto\" style=\"text-align: center;\">${nota} / ${t.maximo}</td>`;\n    });\n    \n    filasHTML += `<td class=\"excel-texto\" style=\"text-align: center; color: ${est.zona >= 61 ? '#4cc9f0' : '#f72585'}; font-weight: bold;\">📊 ${est.zona} / 100</td>`;\n    filasHTML += `</tr>`;\n});\n\n// 5. Renderizar la página HTML Completa\nconst htmlMatrizDinamica = `\n<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n    <meta charset=\"UTF-8\">\n    <title>Cuadro Oficial de Notas Dinámico</title>\n    <style>\n        body { font-family: 'Segoe UI', sans-serif; background-color: #121212; color: #e0e0e0; margin: 0; padding: 40px; display: flex; flex-direction: column; align-items: center; min-height: 100vh; box-sizing: border-box; }\n        .card { background-color: #1e1e1e; padding: 30px; border-radius: 12px; width: 100%; max-width: 950px; border-top: 5px solid #4cc9f0; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }\n        h2 { margin-top: 0; color: #ffffff; text-align: center; }\n        table { width: 100%; border-collapse: collapse; margin-top: 25px; background-color: #1a1a1a; border-radius: 8px; overflow: hidden; }\n        th, td { padding: 14px 18px; text-align: left; border-bottom: 1px solid #333; border-right: 1px solid #252525; }\n        th { background-color: #252525; color: #4cc9f0; font-weight: bold; font-size: 13px; text-transform: uppercase; }\n        tr:hover { background-color: #242424; }\n        \n        .button-container { display: flex; justify-content: center; gap: 15px; margin-top: 25px; }\n        .btn-action { display: inline-block; text-align: center; padding: 12px 24px; color: white; font-weight: bold; text-decoration: none; border-radius: 6px; font-size: 15px; transition: background 0.3s; border: none; cursor: pointer; }\n        .btn-back { background-color: #333; }\n        .btn-back:hover { background-color: #444; }\n        .btn-excel { background-color: #2a9d8f; }\n        .btn-excel:hover { background-color: #21867a; }\n    </style>\n</head>\n<body>\n    <div class=\"card\">\n        <h2>📊 Cuadro General de Calificaciones</h2>\n        <p style=\"text-align: center; color: #aaa; font-size: 14px; margin: 5px 0 0 0;\">Matriz automatizada de rendimiento académico</p>\n        \n        <table id=\"tabla-notas\">\n            <thead>\n                <tr>\n                    ${encabezadosHTML}\n                </tr>\n            </thead>\n            <tbody>\n                ${filasHTML || '<tr><td colspan=\"100\" style=\"text-align:center; color:#aaa;\">No hay alumnos o tareas en el sistema</td></tr>'}\n            </tbody>\n        </table>\n        \n        <div class=\"button-container\">\n            <a href=\"http://localhost:5678/webhook/portal-docente\" class=\"btn-action btn-back\">🏠 Volver al Menú Principal</a>\n            <button onclick=\"exportarExcel()\" class=\"btn-action btn-excel\">📥 Descargar Reporte en Excel</button>\n        </div>\n    </div>\n\n    <script>\n        function exportarExcel() {\n            const tabla = document.getElementById(\"tabla-notas\");\n            \n            let htmlFormateado = tabla.outerHTML\n                .replace(/👤 /g, \"\")\n                .replace(/📝 /g, \"\")\n                .replace(/📊 /g, \"\")\n                .replace(/<br>/g, \" \");\n\n            // El truco definitivo: Inyectamos el formato de texto plano de Office directo en el estilo al descargar\n            const estiloExcel = \"<style>.excel-texto { mso-number-format:'\\\\\\\\@'; }</style>\";\n            const contenidoBlob = '\\\\ufeff' + estiloExcel + htmlFormateado;\n            \n            const blob = new Blob([contenidoBlob], {\n                type: \"application/vnd.ms-excel;charset=utf-8\"\n            });\n            \n            const urlDescarga = URL.createObjectURL(blob);\n            const enlaceTemporal = document.createElement(\"a\");\n            enlaceTemporal.href = urlDescarga;\n            enlaceTemporal.download = \"Cuadro_Oficial_de_Notas.xls\";\n            \n            document.body.appendChild(enlaceTemporal);\n            enlaceTemporal.click();\n            document.body.removeChild(enlaceTemporal);\n        }\n    </script>\n</body>\n</html>`;\n\nreturn [{ json: { html: htmlMatrizDinamica } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "1c15212d-ed1e-4e50-ad25-b076ac604297",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        624,
+        0
+      ],
+      "id": "dc166ac3-57a8-44c7-9df2-9a32a1e32639",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "be6c427f-07e3-4831-b3c2-5b694ce10d58",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f1ea1ca858fb8f3f928d45210efe056ce7317b7e1bf6cd7c5ef3d4be02dd44d5"
+  },
+  "id": "kG3ZJ2HoNvI1Z0Ke",
+  "tags": []
+}

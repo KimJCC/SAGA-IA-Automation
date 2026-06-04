@@ -1,0 +1,36 @@
+﻿services:
+  db:
+    image: postgres:16
+    restart: always
+    environment:
+      POSTGRES_USER: user_ana
+      POSTGRES_PASSWORD: pass123
+      POSTGRES_DB: academia_db
+    volumes:
+      - db_data:/var/lib/postgresql/data
+
+  n8n:
+    image: n8nio/n8n:latest
+    restart: always
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_HOST=localhost
+      - DB_TYPE=postgresdb
+      - DB_POSTGRESDB_DATABASE=academia_db
+      - DB_POSTGRESDB_HOST=db
+      - DB_POSTGRESDB_PORT=5432
+      - DB_POSTGRESDB_USER=user_ana
+      - DB_POSTGRESDB_PASSWORD=pass123
+      - N8N_BLOCK_FS_WRITE_ACCESS=false
+      - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=false
+      - N8N_RELOAD_CONFIG_FILES=true
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./n8n-files:/home/node/.n8n-files
+    depends_on:
+      - db
+
+volumes:
+  db_data:
+  n8n_data:

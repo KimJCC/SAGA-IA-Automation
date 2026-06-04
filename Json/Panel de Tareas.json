@@ -1,0 +1,128 @@
+{
+  "name": "Panel de Tareas",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "gestion-tareas",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -48,
+        -176
+      ],
+      "id": "b2dfdf47-c1ba-4ae5-a968-46de9749b134",
+      "name": "Webhook",
+      "webhookId": "d0e3b1f6-7f19-4258-bf8d-1b919030a8b7"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM tareas ORDER BY id_tarea DESC;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        112,
+        -176
+      ],
+      "id": "9fa00ef9-7f16-4687-b97d-016415fd3474",
+      "name": "Execute a SQL query",
+      "credentials": {
+        "postgres": {
+          "id": "HgRJPwjoL6pHtXVE",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const tareas = items.map(i => i.json);\nlet tablaTareas = '';\n\ntareas.forEach(t => {\n    if(t.id_tarea) {\n        tablaTareas += `\n        <tr>\n            <td>${t.nombre_tarea}</td>\n            <td><b>${t.punteo} pts</b></td>\n            <td>\n                <form action=\"http://localhost:5678/webhook/eliminar-tarea-action\" method=\"POST\" style=\"margin:0;\">\n                    <input type=\"hidden\" name=\"id_tarea\" value=\"${t.id_tarea}\">\n                    <button type=\"submit\" class=\"btn-del\">❌ Eliminar</button>\n                </form>\n            </td>\n        </tr>`;\n    }\n});\n\nconst html = `\n<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n    <meta charset=\"UTF-8\">\n    <title>Gestión de Tareas</title>\n    <style>\n        body { font-family: 'Segoe UI', sans-serif; background-color: #121212; color: #e0e0e0; padding: 40px; display: flex; flex-direction: column; align-items: center; }\n        .card { background-color: #1e1e1e; padding: 30px; border-radius: 12px; width: 100%; max-width: 600px; border-top: 5px solid #e63946; margin-bottom: 20px; }\n        h2 { margin-top: 0; color: #ffffff; text-align: center; }\n        .form-group { margin-bottom: 15px; }\n        label { display: block; margin-bottom: 5px; color: #e63946; font-weight: bold; }\n        input { width: 100%; padding: 12px; border: 1px solid #333; background-color: #2a2a2a; color: #fff; border-radius: 6px; box-sizing: border-box; }\n        button { width: 100%; padding: 14px; background-color: #e63946; border: none; color: white; font-weight: bold; border-radius: 6px; cursor: pointer; font-size: 16px; }\n        table { width: 100%; border-collapse: collapse; margin-top: 15px; }\n        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #333; }\n        th { color: #e63946; }\n        .btn-del { padding: 6px 10px; background-color: #d90429; font-size: 12px; width: auto; }\n    </style>\n</head>\n<body>\n    <div class=\"card\">\n        <h2>➕ Crear Nueva Actividad / Tarea</h2>\n        <form action=\"http://localhost:5678/webhook/crear-tarea-action\" method=\"POST\">\n            <div class=\"form-group\">\n                <label>Nombre de la Actividad:</label>\n                <input type=\"text\" name=\"nombre_tarea\" placeholder=\"Ej: Laboratorio 1\" required>\n            </div>\n            <div class=\"form-group\">\n                <label>Punteo Designado:</label>\n                <input type=\"number\" name=\"punteo\" min=\"1\" max=\"100\" value=\"10\" required>\n            </div>\n            <button type=\"submit\" style=\"margin-bottom: 12px;\">💾 Guardar Actividad</button>\n<a href=\"http://localhost:5678/webhook/portal-docente\" style=\"display: block; text-align: center; padding: 14px; background-color: #333; color: #fff; font-weight: bold; text-decoration: none; border-radius: 6px; font-size: 16px; transition: background 0.3s;\">🏠 Volver al Menú Principal</a>\n        </form>\n    </div>\n\n    <div class=\"card\">\n        <h2>📋 Listado de Actividades Existentes</h2>\n        <table>\n            <thead>\n                <tr><th>Actividad</th><th>Valor</th><th>Acción</th></tr>\n            </thead>\n            <tbody>\n                ${tablaTareas || '<tr><td colspan=\"3\" style=\"text-align:center;\">No hay tareas registradas</td></tr>'}\n            </tbody>\n        </table>\n    </div>\n</body>\n</html>`;\nreturn [{ json: { html } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        288,
+        -176
+      ],
+      "id": "354772a6-5c90-48f1-9c2a-b0dccd10daee",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        464,
+        -176
+      ],
+      "id": "cfd706b6-75de-4831-99cd-26a79413a059",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "49792856-841f-4d00-86a7-0ee8310b5d98",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f1ea1ca858fb8f3f928d45210efe056ce7317b7e1bf6cd7c5ef3d4be02dd44d5"
+  },
+  "id": "iu10oT1gTTvRRZJu",
+  "tags": []
+}

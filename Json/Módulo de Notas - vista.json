@@ -1,0 +1,133 @@
+{
+  "name": "Módulo de Notas - vista",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "registrar-notas",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1280,
+        -208
+      ],
+      "id": "a236e733-aa22-4ced-ada0-4c66abb03991",
+      "name": "Webhook",
+      "webhookId": "6a9bfcd4-6369-4de4-b02c-415f6cdfc3c4"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Extraer datos de la base de datos\nconst datos = items[0].json;\nconst listaAlumnos = datos.alumnos || [];\nconst listaTareas = datos.tareas || [];\n\n// 2. Opciones de Estudiantes\nlet opcionesAlumnos = '';\nlistaAlumnos.forEach(al => {\n    opcionesAlumnos += `<option value=\"${al.id_estudiante}\">${al.nombre_apellido}</option>`;\n});\n\n// 3. Opciones de Tareas\nlet opcionesTareas = '';\nlistaTareas.forEach(ta => {\n    opcionesTareas += `<option value=\"${ta.id_tarea}\">${ta.nombre_tarea} (${ta.punteo} pts)</option>`;\n});\n\n// 4. HTML estructurado\nconst htmlFormulario = `\n<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n    <meta charset=\"UTF-8\">\n    <title>Control de Notas</title>\n    <style>\n        body { font-family: 'Segoe UI', sans-serif; background-color: #121212; color: #e0e0e0; padding: 40px; display: flex; justify-content: center; }\n        .card { background-color: #1e1e1e; padding: 30px; border-radius: 12px; width: 100%; max-width: 500px; border-top: 5px solid #00b4d8; }\n        h2 { margin-top: 0; color: #ffffff; text-align: center; }\n        .form-group { margin-bottom: 20px; }\n        label { display: block; margin-bottom: 8px; color: #00b4d8; font-weight: bold; }\n        select, input { width: 100%; padding: 12px; border: 1px solid #333; background-color: #2a2a2a; color: #fff; border-radius: 6px; box-sizing: border-box; }\n        button { width: 100%; padding: 14px; background-color: #00b4d8; border: none; color: white; font-weight: bold; border-radius: 6px; cursor: pointer; font-size: 16px; }\n        button:hover { background-color: #0096b1; }\n    </style>\n</head>\n<body>\n    <div class=\"card\">\n        <h2>🎓 Módulo de Notas y Zona Académica</h2>\n        <p style=\"text-align: center; color: #aaa; font-size: 14px;\">Asignación de punteos y notificación por Telegram</p>\n        <hr style=\"border: 0; border-top: 1px solid #333; margin-bottom: 25px;\">\n        \n        <form action=\"http://localhost:5678/webhook/registrar-notas-save\" method=\"POST\">\n            <div class=\"form-group\">\n                <label>👤 Seleccionar Estudiante:</label>\n                <select name=\"estudiante_id\" required>\n                    <option value=\"\" disabled selected>-- Elige un alumno --</option>\n                    ${opcionesAlumnos}\n                </select>\n            </div>\n\n            <div class=\"form-group\">\n                <label>📝 Seleccionar Tarea o Actividad:</label>\n                <select name=\"tarea_id\" required>\n                    <option value=\"\" disabled selected>-- Selecciona la actividad --</option>\n                    ${opcionesTareas}\n                </select>\n            </div>\n\n            <div class=\"form-group\">\n                <label>✍️ Nota Obtenida:</label>\n                <input type=\"number\" name=\"puntos_obtenidos\" min=\"0\" value=\"0\" required>\n            </div>\n\n            <button type=\"submit\" style=\"margin-bottom: 12px;\">🚀 Guardar Nota y Notificar</button>\n<a href=\"http://localhost:5678/webhook/portal-docente\" style=\"display: block; text-align: center; padding: 14px; background-color: #333; color: #fff; font-weight: bold; text-decoration: none; border-radius: 6px; font-size: 16px; transition: background 0.3s;\">🏠 Volver al Menú Principal</a>\n        </form>\n    </div>\n</body>\n</html>\n`;\n\nreturn [{ json: { html: htmlFormulario } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -832,
+        -208
+      ],
+      "id": "96fbff02-fac6-4218-b068-b3d0a0e1a715",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        -656,
+        -208
+      ],
+      "id": "fed67638-a567-4189-8f17-54c107a3ef30",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT \n  (SELECT json_agg(t) FROM (SELECT * FROM estudiantes) t) AS alumnos,\n  (SELECT json_agg(m) FROM (SELECT * FROM tareas) m) AS tareas;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -1040,
+        -208
+      ],
+      "id": "f7bc0f7e-f7b2-4b2f-b26c-e0e9a0de998f",
+      "name": "Execute a SQL query1",
+      "credentials": {
+        "postgres": {
+          "id": "HgRJPwjoL6pHtXVE",
+          "name": "Postgres account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Webhook": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "ecc3c74a-3c22-481d-920c-b8780f959f8d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f1ea1ca858fb8f3f928d45210efe056ce7317b7e1bf6cd7c5ef3d4be02dd44d5"
+  },
+  "id": "fGsZBDqD7PFmvUeS",
+  "tags": []
+}

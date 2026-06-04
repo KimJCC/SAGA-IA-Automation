@@ -1,0 +1,104 @@
+{
+  "name": "Estudiantes - Eliminar Acción",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "eliminar-estudiante-action",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -368,
+        -16
+      ],
+      "id": "0ac3c5d4-debc-434d-92cf-94a13d946697",
+      "name": "Webhook",
+      "webhookId": "db159478-86d9-4980-adbe-e33a44bfd5bc"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "DELETE FROM estudiantes WHERE id_estudiante = {{ parseInt($node[\"Webhook\"].json.body.id_estudiante) }};",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -160,
+        -32
+      ],
+      "id": "bc07c41c-4840-468b-bea2-8bc2c9adcfe6",
+      "name": "Execute a SQL query",
+      "credentials": {
+        "postgres": {
+          "id": "HgRJPwjoL6pHtXVE",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "=<div style=\"font-family: 'Segoe UI', sans-serif; text-align: center; background-color: #121212; color: #e0e0e0; padding: 40px; margin: 0; min-height: 100vh; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; align-items: center;\">\n    <div style=\"background-color: #1e1e1e; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); width: 100%; max-width: 500px; border-top: 5px solid #f72585; box-sizing: border-box;\">\n        <h2 style=\"color: #fff; margin-top: 0; margin-bottom: 20px;\">❌ ¡Estudiante Eliminado!</h2>\n        <p style=\"color: #aaa; margin-bottom: 30px;\">El registro del estudiante ha sido removido de forma permanente del sistema.</p>\n        \n        <div style=\"display: flex; flex-direction: column; gap: 12px;\">\n            <a href=\"http://localhost:5678/webhook/gestion-estudiantes\" style=\"display: block; padding: 14px; background-color: #7209b7; color: white; font-weight: bold; text-decoration: none; border-radius: 6px; font-size: 16px; transition: background 0.3s;\">\n                👤 Volver a Gestión de Estudiantes\n            </a>\n            \n            <a href=\"http://localhost:5678/webhook/portal-docente\" style=\"display: block; padding: 14px; background-color: #333; color: white; font-weight: bold; text-decoration: none; border-radius: 6px; font-size: 16px;\">\n                🏠 Volver al Menú Principal\n            </a>\n        </div>\n    </div>\n</div>",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        32,
+        -16
+      ],
+      "id": "9d3126b1-d4c1-4404-aeba-56cffcb366b5",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "fc01aa5b-05ce-4610-ba3e-9492427df561",
+  "meta": {
+    "instanceId": "f1ea1ca858fb8f3f928d45210efe056ce7317b7e1bf6cd7c5ef3d4be02dd44d5"
+  },
+  "id": "TUBtoshhXlLliaN4",
+  "tags": []
+}

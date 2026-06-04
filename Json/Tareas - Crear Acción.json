@@ -1,0 +1,104 @@
+{
+  "name": "Tareas - Crear Acción",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "crear-tarea-action",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -336,
+        -48
+      ],
+      "id": "0459ef2b-9215-4df8-9b8f-570071065240",
+      "name": "Webhook1",
+      "webhookId": "711ff43b-fdde-43f2-9658-2ebcc238450a"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO tareas (nombre_tarea, punteo) \nVALUES ('{{ $node[\"Webhook1\"].json.body.nombre_tarea }}', {{ parseInt($node[\"Webhook1\"].json.body.punteo) }});",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -160,
+        -48
+      ],
+      "id": "73d14415-6e6f-4943-8114-571d84e9445d",
+      "name": "Execute a SQL query1",
+      "credentials": {
+        "postgres": {
+          "id": "HgRJPwjoL6pHtXVE",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "<div style=\"font-family: 'Segoe UI', sans-serif; text-align: center; margin-top: 50px; background-color: #121212; color: #e0e0e0; padding: 40px; min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center;\">\n    <div style=\"background-color: #1e1e1e; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); max-width: 500px; border-top: 5px solid #e63946;\">\n        <h2 style=\"color: #fff; margin-bottom: 20px;\">🎉 ¡Actividad Creada con Éxito!</h2>\n        <p style=\"color: #aaa; margin-bottom: 30px;\">La nueva tarea y su punteo asignado han sido guardados correctamente en la base de datos.</p>\n        \n        <div style=\"display: flex; flex-direction: column; gap: 12px;\">\n            <!-- Opción 1: Volver a la gestión de tareas -->\n            <a href=\"http://localhost:5678/webhook/gestion-tareas\" style=\"display: block; padding: 14px; background-color: #e63946; color: white; font-weight: bold; text-decoration: none; border-radius: 6px; font-size: 16px;\">\n                📝 Volver a Gestión de Tareas\n            </a>\n            \n            <!-- Opción 2: Ir al menú general -->\n            <a href=\"http://localhost:5678/webhook/portal-docente\" style=\"display: block; padding: 14px; background-color: #333; color: white; font-weight: bold; text-decoration: none; border-radius: 6px; font-size: 16px;\">\n                🏠 Volver al Menú Principal\n            </a>\n        </div>\n    </div>\n</div>",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        32,
+        -48
+      ],
+      "id": "fa8e6678-03e2-40b2-806e-987e9b4d567f",
+      "name": "Respond to Webhook1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook1": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "477a99c6-61f1-42f6-bb69-ce1709dbf205",
+  "meta": {
+    "instanceId": "f1ea1ca858fb8f3f928d45210efe056ce7317b7e1bf6cd7c5ef3d4be02dd44d5"
+  },
+  "id": "4yhNoJw5PoXAvptl",
+  "tags": []
+}

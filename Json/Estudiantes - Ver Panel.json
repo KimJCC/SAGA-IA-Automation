@@ -1,0 +1,128 @@
+{
+  "name": "Estudiantes - Ver Panel",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "gestion-estudiantes",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "8e304a34-55a8-4694-bca1-80a64660d1c6",
+      "name": "Webhook",
+      "webhookId": "db159478-86d9-4980-adbe-e33a44bfd5bc"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM estudiantes ORDER BY id_estudiante DESC;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        208,
+        0
+      ],
+      "id": "68a51f0a-f07c-4f93-bee8-ca20dc2706b5",
+      "name": "Execute a SQL query",
+      "credentials": {
+        "postgres": {
+          "id": "HgRJPwjoL6pHtXVE",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const estudiantes = items.map(i => i.json);\nlet tablaEstudiantes = '';\n\nestudiantes.forEach(e => {\n    if(e.id_estudiante) {\n        tablaEstudiantes += `\n        <tr>\n            <td>${e.nombre_apellido}</td>\n            <td><code>${e.telegram_id}</code></td>\n            <td>\n                <form action=\"http://localhost:5678/webhook/eliminar-estudiante-action\" method=\"POST\" style=\"margin:0;\">\n                    <input type=\"hidden\" name=\"id_estudiante\" value=\"${e.id_estudiante}\">\n                    <button type=\"submit\" class=\"btn-del\">❌ Eliminar</button>\n                </form>\n            </td>\n        </tr>`;\n    }\n});\n\nconst html = `\n<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n    <meta charset=\"UTF-8\">\n    <title>Gestión de Estudiantes</title>\n    <style>\n        body { font-family: 'Segoe UI', sans-serif; background-color: #121212; color: #e0e0e0; padding: 40px; display: flex; flex-direction: column; align-items: center; }\n        .card { background-color: #1e1e1e; padding: 30px; border-radius: 12px; width: 100%; max-width: 600px; border-top: 5px solid #7209b7; margin-bottom: 20px; }\n        h2 { margin-top: 0; color: #ffffff; text-align: center; }\n        .form-group { margin-bottom: 15px; }\n        label { display: block; margin-bottom: 5px; color: #b5179e; font-weight: bold; }\n        input { width: 100%; padding: 12px; border: 1px solid #333; background-color: #2a2a2a; color: #fff; border-radius: 6px; box-sizing: border-box; }\n        button { width: 100%; padding: 14px; background-color: #7209b7; border: none; color: white; font-weight: bold; border-radius: 6px; cursor: pointer; font-size: 16px; }\n        button:hover { background-color: #560bad; }\n        table { width: 100%; border-collapse: collapse; margin-top: 15px; }\n        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #333; }\n        th { color: #b5179e; }\n        .btn-del { padding: 6px 10px; background-color: #f72585; font-size: 12px; width: auto; }\n        .btn-del:hover { background-color: #b5179e; }\n    </style>\n</head>\n<body>\n    <div class=\"card\">\n        <h2>➕ Registrar Nuevo Estudiante</h2>\n        <form action=\"http://localhost:5678/webhook/crear-estudiante-action\" method=\"POST\">\n            <div class=\"form-group\">\n                <label>Nombre y Apellido Completo:</label>\n                <input type=\"text\" name=\"nombre_apellido\" placeholder=\"Ej: Juan Pérez\" required>\n            </div>\n            <div class=\"form-group\">\n                <label>ID de Chat de Telegram (Numérico):</label>\n                <input type=\"text\" name=\"telegram_id\" placeholder=\"Ej: 2076398561\" required>\n            </div>\n            <button type=\"submit\" style=\"margin-bottom: 12px;\">👤 Guardar Estudiante</button>\n<a href=\"http://localhost:5678/webhook/portal-docente\" style=\"display: block; text-align: center; padding: 14px; background-color: #333; color: #fff; font-weight: bold; text-decoration: none; border-radius: 6px; font-size: 16px; transition: background 0.3s;\">🏠 Volver al Menú Principal</a>\n        </form>\n    </div>\n\n    <div class=\"card\">\n        <h2>📋 Listado de Estudiantes del Sistema</h2>\n        <table>\n            <thead>\n                <tr><th>Estudiante</th><th>Telegram ID</th><th>Acción</th></tr>\n            </thead>\n            <tbody>\n                ${tablaEstudiantes || '<tr><td colspan=\"3\" style=\"text-align:center;\">No hay estudiantes registrados</td></tr>'}\n            </tbody>\n        </table>\n    </div>\n</body>\n</html>`;\nreturn [{ json: { html } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "4ccf64b3-6bbe-4ceb-bdd8-01ea3f025d27",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        624,
+        0
+      ],
+      "id": "b01e3abc-7340-437f-84c0-9b8336cfb3f1",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "24c1c542-bfec-48ca-9fe2-486b02ea2535",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f1ea1ca858fb8f3f928d45210efe056ce7317b7e1bf6cd7c5ef3d4be02dd44d5"
+  },
+  "id": "eiGRMtKNvTh6zVYM",
+  "tags": []
+}

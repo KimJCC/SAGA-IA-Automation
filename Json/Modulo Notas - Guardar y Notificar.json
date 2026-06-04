@@ -1,0 +1,169 @@
+{
+  "name": "Modulo Notas - Guardar y Notificar",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "registrar-notas-save",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "fd095e9e-ee74-448d-a915-bbb1d762e32a",
+      "name": "Webhook1",
+      "webhookId": "7e324878-66ba-49aa-adad-d12425453ed8"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT \n    e.nombre_apellido AS nombre,\n    e.telegram_id AS chat_id,\n    t.nombre_tarea AS actividad,\n    {{ parseInt($node[\"Webhook1\"].json.body.puntos_obtenidos) }} AS nota_actividad,\n    t.punteo AS maximo_actividad,\n    (SELECT COALESCE(SUM(n.puntos_obtenidos), 0) \n     FROM notas n \n     WHERE n.estudiante_id = e.id_estudiante) AS zona_total\nFROM estudiantes e\nCROSS JOIN tareas t\nWHERE e.id_estudiante = {{ parseInt($node[\"Webhook1\"].json.body.estudiante_id) }}\n  AND t.id_tarea = {{ parseInt($node[\"Webhook1\"].json.body.tarea_id) }};",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        432,
+        0
+      ],
+      "id": "d936a41d-c4f3-4105-83d9-170ac409448c",
+      "name": "Execute a SQL query2",
+      "credentials": {
+        "postgres": {
+          "id": "HgRJPwjoL6pHtXVE",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $node[\"Execute a SQL query2\"].json.chat_id }}",
+        "text": "=🎓 *¡Hola, {{ $json.nombre }}!* 🎓\n\nSe ha registrado una nueva calificación en el sistema.\n\n📝 *Detalle de la actividad:*\n▪️ *Actividad:* {{ $json.actividad }}\n▪️ *Nota obtenida:* {{ $json.nota_actividad }} / {{ $json.maximo_actividad }} pts.\n\n📊 *Tu reporte de zona actualizado:*\n▪️ *Punteo acumulado:* {{ $json.zona_total }}/100 pts.\n\n_¡Sigue adelante con tus estudios!_ 🚀",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        624,
+        0
+      ],
+      "id": "0b7dbc9c-6d5a-4fe4-a0ff-b77703762b0f",
+      "name": "Send a text message1",
+      "webhookId": "8a58df22-a540-4ec1-aec2-d542ffd14b57",
+      "credentials": {
+        "telegramApi": {
+          "id": "VXVUYyB253H000JB",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "=<div style=\"font-family: 'Segoe UI', sans-serif; text-align: center; margin-top: 50px; background-color: #121212; color: #e0e0e0; padding: 40px; min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center;\">\n    <div style=\"background-color: #1e1e1e; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); max-width: 500px; border-top: 5px solid #00b4d8;\">\n        <h2 style=\"color: #fff; margin-bottom: 20px;\">🎉 ¡Nota Registrada con Éxito!</h2>\n        <p style=\"color: #aaa; margin-bottom: 30px;\">La calificación se guardó en la base de datos y se envió la notificación al estudiante por Telegram.</p>\n        \n        <div style=\"display: flex; flex-direction: column; gap: 12px;\">\n            <!-- Opción 1: Seguir calificando -->\n            <a href=\"http://localhost:5678/webhook/registrar-notas\" style=\"display: block; padding: 14px; background-color: #00b4d8; color: white; font-weight: bold; text-decoration: none; border-radius: 6px; font-size: 16px;\">\n                🎓 Seguir Calificando Alumnos\n            </a>\n            \n            <!-- Opción 2: Ir al menú general -->\n            <a href=\"http://localhost:5678/webhook/portal-docente\" style=\"display: block; padding: 14px; background-color: #333; color: white; font-weight: bold; text-decoration: none; border-radius: 6px; font-size: 16px;\">\n                🏠 Volver al Menú Principal\n            </a>\n        </div>\n    </div>\n</div>",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        832,
+        0
+      ],
+      "id": "bc3e4134-cfa8-4d76-814b-a6af503dc77b",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO notas (estudiante_id, tarea_id, puntos_obtenidos)\nVALUES (\n    {{ parseInt($node[\"Webhook1\"].json.body.estudiante_id) }}, \n    {{ parseInt($node[\"Webhook1\"].json.body.tarea_id) }}, \n    {{ parseInt($node[\"Webhook1\"].json.body.puntos_obtenidos) }}\n)\nON CONFLICT (estudiante_id, tarea_id) \nDO UPDATE SET puntos_obtenidos = EXCLUDED.puntos_obtenidos;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        240,
+        0
+      ],
+      "id": "40359ff6-a088-4a3d-8ea0-d7ea14eb7e62",
+      "name": "Execute a SQL query3",
+      "credentials": {
+        "postgres": {
+          "id": "HgRJPwjoL6pHtXVE",
+          "name": "Postgres account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook1": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query2": {
+      "main": [
+        [
+          {
+            "node": "Send a text message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a text message1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query3": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "eff4360a-8ae2-47c5-88ae-16c7242937df",
+  "meta": {
+    "instanceId": "f1ea1ca858fb8f3f928d45210efe056ce7317b7e1bf6cd7c5ef3d4be02dd44d5"
+  },
+  "id": "JD6AHBEYWOxhJ06O",
+  "tags": []
+}

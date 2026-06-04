@@ -1,0 +1,95 @@
+{
+  "name": "Portal - Menú Principal",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "portal-docente",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "1571d5ed-fc1e-4ea9-a8ca-62b7792aed05",
+      "name": "Webhook",
+      "webhookId": "e8ed58ea-1daf-49e3-890c-e1aa46e70f02"
+    },
+    {
+      "parameters": {
+        "jsCode": "const htmlDashboard = `\n<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>Portal del Docente - Control Académico</title>\n    <style>\n        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #121212; color: #e0e0e0; margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; }\n        .container { background-color: #1e1e1e; padding: 40px; border-radius: 16px; box-shadow: 0 8px 30px rgba(0,0,0,0.6); width: 100%; max-width: 550px; text-align: center; border-top: 6px solid #4cc9f0; }\n        h1 { margin-bottom: 10px; color: #ffffff; font-size: 28px; font-weight: 600; }\n        .subtitle { color: #aaa; font-size: 15px; margin-bottom: 35px; }\n        .menu-options { display: flex; flex-direction: column; gap: 18px; }\n        .btn-option { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 18px; font-size: 16px; font-weight: bold; color: white; border: none; border-radius: 10px; cursor: pointer; text-decoration: none; transition: transform 0.2s, background-color 0.3s; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }\n\n        /* Colores personalizados para cada acción */\n        .btn-notas { background-color: #00b4d8; }\n        .btn-notas:hover { background-color: #0096b1; transform: translateY(-2px); }\n        .btn-tareas { background-color: #e63946; }\n        .btn-tareas:hover { background-color: #cc2a36; transform: translateY(-2px); }\n        .btn-estudiantes { background-color: #7209b7; }\n        .btn-estudiantes:hover { background-color: #560bad; transform: translateY(-2px); }\n        .btn-reportes { background-color: #4cc9f0; }\n        .btn-reportes:hover { background-color: #3ab7dc; transform: translateY(-2px); }\n\n        .footer { margin-top: 40px; font-size: 12px; color: #555; }\n    </style>\n</head>\n<body>\n    <div class=\"container\">\n        <h1>💻 Sistema de Control Academico</h1>\n        <p class=\"subtitle\">¿Qué deseas gestionar el día de hoy?</p>\n\n        <div class=\"menu-options\">\n            <a href=\"http://localhost:5678/webhook/registrar-notas\" class=\"btn-option btn-notas\">\n                🎓 Calificar y Registrar Notas\n            </a>\n            <a href=\"http://localhost:5678/webhook/gestion-tareas\" class=\"btn-option btn-tareas\">\n                📝 Gestionar Actividades y Tareas\n            </a>\n            <a href=\"http://localhost:5678/webhook/gestion-estudiantes\" class=\"btn-option btn-estudiantes\">\n                👤 Registrar o Eliminar Estudiantes\n            </a>\n            <a href=\"http://localhost:5678/webhook/reporte-notas\" class=\"btn-option btn-reportes\">\n                📊 Ver Reporte General de Zonas\n            </a>\n        </div>\n\n        <div class=\"footer\">\n            Infraestructura de automatización académica en ejecución • n8n & Postgres\n        </div>\n    </div>\n</body>\n</html>\n`;\n\nreturn [{ json: { html: htmlDashboard } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "de22ae1e-fc73-4913-bcf3-87af073a8663",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        416,
+        0
+      ],
+      "id": "5e52fc75-59d8-4b0c-aad7-6dd2bdf110df",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "48e3814b-2f96-4b32-ab86-c6570edfe22e",
+  "meta": {
+    "instanceId": "f1ea1ca858fb8f3f928d45210efe056ce7317b7e1bf6cd7c5ef3d4be02dd44d5"
+  },
+  "id": "4Vz0xEDqb7DS52Qt",
+  "tags": []
+}
